@@ -13,7 +13,7 @@ const factory=(BaseBlockClass,widgetApi)=>class extends BaseBlockClass{
   try{if(sessionStorage.getItem(key))return}catch(e){}
   let frame=null,timer=null,closed=false;
   const previousFocus=document.activeElement;
-  const cleanup=()=>{closed=true;clearTimeout(timer);window.removeEventListener('message',onMessage);window.removeEventListener('keydown',onKey);if(frame)frame.remove();};
+  const cleanup=()=>{closed=true;clearTimeout(timer);window.removeEventListener('message',onMessage);window.removeEventListener('keydown',onKey);if(frame){const dialog=frame.parentElement;if(dialog?.tagName==='DIALOG'){dialog.close();dialog.remove()}else frame.remove();}};
   const dismiss=()=>{try{sessionStorage.setItem(key,'1')}catch(e){}cleanup();try{previousFocus?.focus()}catch(e){}};
   const onMessage=e=>{if(frame&&e.source===frame.contentWindow&&e.data?.type==='euromaster-masternews-close')dismiss()};
   const onKey=e=>{if(e.key==='Escape'&&frame)dismiss()};
@@ -27,10 +27,16 @@ const factory=(BaseBlockClass,widgetApi)=>class extends BaseBlockClass{
     frame.srcdoc=TEMPLATE;
     window.addEventListener('message',onMessage);
     window.addEventListener('keydown',onKey);
-    document.body.append(frame);
+    const dialog=document.createElement('dialog');
+    dialog.setAttribute('aria-label','Masternews-Umfrage');
+    dialog.style.cssText='position:fixed;inset:0;margin:0;padding:0;border:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:transparent;overflow:hidden';
+    frame.style.cssText='display:block;width:100%;height:100%;border:0;background:transparent';
+    dialog.append(frame);document.body.append(dialog);
+    dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
+    try{dialog.showModal()}catch(e){dialog.setAttribute('open','');dialog.style.zIndex='2147483647'}
     frame.onload=()=>{try{frame.contentDocument.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()});frame.contentDocument.getElementById('close')?.focus()}catch(e){}};
   },5000);
  }
 };
-window.defineBlock({blockDefinition:{name:'euromaster-masternews-umfrage',label:'Masternews-Umfrage',factory,attributes,blockLevel:'block',configurationSchema:{type:'object',properties:{}},uiSchema:{}},author:'EUROMASTER',version:'1.0.1'});
+window.defineBlock({blockDefinition:{name:'euromaster-masternews-umfrage',label:'Masternews-Umfrage',factory,attributes,blockLevel:'block',configurationSchema:{type:'object',properties:{}},uiSchema:{}},author:'EUROMASTER',version:'1.0.2'});
 })();
